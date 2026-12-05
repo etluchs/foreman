@@ -5,8 +5,9 @@ A supervisor agent that orchestrates long-lived Claude worker agents. Workers ru
 The supervisor and its workers talk back and forth while the work is in progress.
 It's a conversation, not a single fire-and-forget job.
 
-> Status: sketch. Tests cover the routing and both wire protocols against fakes;
-> it has not been run against live devcontainers or Managed Agents yet.
+> Status: sketch. Tests cover the routing and both wire protocols against fakes.
+> A supervisor driving a live devcontainer worker (rootless podman) has been run end to end;
+> the Managed Agents backend has not been run live yet.
 
 ```mermaid
 flowchart LR
@@ -85,6 +86,23 @@ git -C ~/src/myrepo worktree add ../myrepo-api -b feat/api
 
 The container is the sandbox, so workers run with `--permission-mode bypassPermissions`.
 This needs a non-root `remoteUser`.
+
+Workers in the container authenticate with `ANTHROPIC_API_KEY` or, on a Claude subscription,
+with a long-lived token from `claude setup-token` (run it in a regular terminal, it is interactive):
+
+```bash
+export CLAUDE_CODE_OAUTH_TOKEN="$(cat ~/.config/foreman-token)"
+```
+
+Podman, or the CLI without a global install:
+
+```bash
+export FOREMAN_DOCKER_PATH=podman                              # passed as --docker-path
+export FOREMAN_DEVCONTAINER_CLI="npx -y @devcontainers/cli"   # instead of `devcontainer`
+```
+
+Rootless podman works with the example config as is. It needs the kernel's `tun` module, so
+after a kernel upgrade reboot before running workers.
 
 **Cloud workers:** define the agent and environment once with the `ant` CLI, then export the IDs:
 
