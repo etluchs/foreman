@@ -6,10 +6,13 @@
   "features": {
     "ghcr.io/devcontainers/features/node:1": {}
   },
-  "postCreateCommand": "npm install -g @anthropic-ai/claude-code",
+  // npm >= 11 skips install scripts unless allowed explicitly.
+  "postCreateCommand": "npm install -g --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code",
   "remoteEnv": {
-    // Passed through from the host running foreman.
-    "ANTHROPIC_API_KEY": "${localEnv:ANTHROPIC_API_KEY}"
+    // Passed through from the host running foreman. Set one of them:
+    // an API key, or a subscription token from `claude setup-token`.
+    "ANTHROPIC_API_KEY": "${localEnv:ANTHROPIC_API_KEY}",
+    "CLAUDE_CODE_OAUTH_TOKEN": "${localEnv:CLAUDE_CODE_OAUTH_TOKEN}"
   }
   // Optional hardening: restrict egress with a firewall init script, see
   // https://github.com/anthropics/claude-code/tree/main/.devcontainer

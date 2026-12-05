@@ -38,6 +38,10 @@ class DevcontainerWorker(Worker):
         # Run as the non-root container user; Claude Code refuses to skip
         # permissions as root.
         permission_mode: str = "bypassPermissions",
+        # How to invoke the devcontainer CLI, e.g. ["npx", "-y", "@devcontainers/cli"].
+        devcontainer_cli: list[str] | None = None,
+        # Container engine binary passed as --docker-path, e.g. "podman". None = CLI default (docker).
+        docker_path: str | None = None,
         command_prefix: list[str] | None = None,
     ):
         super().__init__(spec, emit)
@@ -45,6 +49,8 @@ class DevcontainerWorker(Worker):
             raise ValueError("devcontainer worker needs spec.workspace")
         self.bring_up = bring_up
         self.permission_mode = permission_mode
+        self.devcontainer_cli = devcontainer_cli or ["devcontainer"]
+        self.docker_path = docker_path
         # Override for tests or for plain `docker exec <ctr>` instead of the devcontainer CLI.
         self.command_prefix = command_prefix
         self.proc: asyncio.subprocess.Process | None = None
@@ -68,11 +74,18 @@ class DevcontainerWorker(Worker):
             cmd += ["--resume", self.spec.resume_session_id]
         return cmd
 
+    def _dc(self, subcommand: str) -> list[str]:
+        """`devcontainer <subcommand> [--docker-path X] --workspace-folder <ws>`"""
+        cmd = [*self.devcontainer_cli, subcommand]
+        if self.docker_path:
+            cmd += ["--docker-path", self.docker_path]
+        return cmd + ["--workspace-folder", self.spec.workspace]
+
     async def start(self) -> None:
         ws = self.spec.workspace
         if self.command_prefix is None and self.bring_up:
             up = await asyncio.create_subprocess_exec(
-                "devcontainer", "up", "--workspace-folder", ws,
+                *self._dc("up"),
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
             )  # fmt: skip
             out, _ = await up.communicate()
@@ -80,7 +93,7 @@ class DevcontainerWorker(Worker):
                 self.status = "failed"
                 raise RuntimeError(f"devcontainer up failed for {ws}:\n{out.decode()[-2000:]}")
 
-        prefix = self.command_prefix or ["devcontainer", "exec", "--workspace-folder", ws]
+        prefix = self.command_prefix or self._dc("exec")
         self.proc = await asyncio.create_subprocess_exec(
             *prefix, *self._claude_cmd(),
             stdin=asyncio.subprocess.PIPE,

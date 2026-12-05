@@ -59,3 +59,15 @@ def test_devcontainer_worker_speaks_stream_json(tmp_path):
         assert (tmp_path / "j.jsonl").read_text().count('"what": "event"') == 2
 
     asyncio.run(go())
+
+
+def test_devcontainer_cli_and_docker_path():
+    async def noop(_ev):
+        pass
+
+    spec = WorkerSpec("p", "devcontainer", "t", workspace="/ws")
+    assert DevcontainerWorker(spec, noop)._dc("exec") == ["devcontainer", "exec", "--workspace-folder", "/ws"]
+    w = DevcontainerWorker(spec, noop, devcontainer_cli=["npx", "-y", "@devcontainers/cli"], docker_path="podman")
+    assert w._dc("up") == [
+        "npx", "-y", "@devcontainers/cli", "up", "--docker-path", "podman", "--workspace-folder", "/ws",
+    ]  # fmt: skip

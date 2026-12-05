@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import logging
 import os
+import shlex
 
 from .backends.base import WorkerFactory
 from .fleet import Fleet
@@ -14,8 +15,15 @@ from .fleet import Fleet
 def default_factories() -> dict[str, WorkerFactory]:
     from .backends.devcontainer import DevcontainerWorker
 
+    dc_cli = os.environ.get("FOREMAN_DEVCONTAINER_CLI")  # e.g. "npx -y @devcontainers/cli"
+    docker_path = os.environ.get("FOREMAN_DOCKER_PATH")  # e.g. "podman"
     factories: dict[str, WorkerFactory] = {
-        "devcontainer": lambda spec, emit: DevcontainerWorker(spec, emit),
+        "devcontainer": lambda spec, emit: DevcontainerWorker(
+            spec,
+            emit,
+            devcontainer_cli=shlex.split(dc_cli) if dc_cli else None,
+            docker_path=docker_path,
+        ),
     }
     agent_id = os.environ.get("FOREMAN_CLOUD_AGENT_ID")
     env_id = os.environ.get("FOREMAN_CLOUD_ENVIRONMENT_ID")
