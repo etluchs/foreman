@@ -1,0 +1,16 @@
+{
+  // Minimal worker container. Copy into each worker's workspace (worktree).
+  "name": "foreman-worker",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "remoteUser": "vscode",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {}
+  },
+  "postCreateCommand": "npm install -g @anthropic-ai/claude-code",
+  "remoteEnv": {
+    // Passed through from the host running foreman.
+    "ANTHROPIC_API_KEY": "${localEnv:ANTHROPIC_API_KEY}"
+  }
+  // Optional hardening: restrict egress with a firewall init script, see
+  // https://github.com/anthropics/claude-code/tree/main/.devcontainer
+}

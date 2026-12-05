@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=https://platform.claude.com/schemas/ant/beta/environment.json
+name: foreman-worker-env
+config:
+  type: cloud
+  networking:
+    type: limited
+    allow_package_managers: true
